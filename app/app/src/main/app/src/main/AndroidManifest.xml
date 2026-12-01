@@ -1,0 +1,6 @@
+ACU-X-SENSI/
+  app/
+    build.gradle
+    src/
+      main/
+        AndroidManifest.xml
