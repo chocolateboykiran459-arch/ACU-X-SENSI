@@ -30,6 +30,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import java.util.Locale
 
 class MainActivity : Activity() {
 
@@ -476,5 +477,4 @@ class MainActivity : Activity() {
         head.addView(text("‹", 32f, ice, true).apply {
             setOnClickListener { showPage("Home") }
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
-        head.addView(text("Optimization Complete", 18f, Color.WHITE, true))
-      
+        head.addView(text("Optimization Complete", 18f, Co
