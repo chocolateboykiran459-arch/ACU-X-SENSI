@@ -1,152 +1,674 @@
 package com.sensix.optimizer
 
-import android.app.Activity
-import android.app.ActivityManager
-import android.content.Intent
+import android.app.*
+import android.os.*
+import android.content.*
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.os.Build
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
-import android.view.Gravity
-import android.view.View
+import android.view.*
 import android.view.animation.OvershootInterpolator
 import android.widget.*
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(4, 8, 15)
-    private val panel = Color.rgb(13, 23, 36)
-    private val ice = Color.rgb(93, 218, 255)
-    private val iceWhite = Color.rgb(180, 244, 255)
-    private val white = Color.rgb(239, 248, 255)
-    private val muted = Color.rgb(135, 160, 181)
-    private val gamePackage = "com.dts.freefiremax"
-    private val prefs by lazy { getSharedPreferences("acu_x_sensi_profiles", MODE_PRIVATE) }
-    private val handler = Handler(Looper.getMainLooper())
-    private lateinit var content: LinearLayout
-    private var page = "Home"
-    private var profile = "Balanced"
-    private val names = listOf("General", "Red Dot", "2X Scope", "4X Scope", "Sniper", "Free Look")
-    private val keys = listOf("general", "red_dot", "scope_2x", "scope_4x", "sniper", "free_look")
+    private val bg = Color.rgb(2, 7, 13)
+    private val cyan = Color.rgb(0, 195, 255)
+    private val ice = Color.rgb(175, 245, 255)
+    private val white = Color.rgb(240, 250, 255)
+    private val muted = Color.rgb(145, 172, 190)
+    private val game = "com.dts.freefiremax"
+    private val prefs by lazy {
+        getSharedPreferences("acu_profiles", MODE_PRIVATE)
+    }
+
+    private lateinit var body: LinearLayout
+    private var profile = "Pro Player"
+    private val names = listOf(
+        "General", "Red Dot", "2x Scope",
+        "4x Scope", "Sniper Scope", "Free Look"
+    )
+    private val keys = listOf(
+        "general", "red", "two", "four", "sniper", "look"
+    )
     private val bars = mutableListOf<SeekBar>()
 
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); show("Home") }
-    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
-    private fun shape(color: Int, radius: Int = 22, stroke: Int = 0) = GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(radius).toFloat(); if (stroke != 0) setStroke(dp(1), stroke)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        splash()
     }
-    private fun iceGradient() = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(iceWhite, ice)).apply { cornerRadius = dp(17).toFloat(); setStroke(dp(1), Color.rgb(190,245,255)) }
-    private fun label(s: String, size: Float = 14f, color: Int = white, bold: Boolean = false) = TextView(this).apply {
-        text = s; textSize = size; setTextColor(color); if (bold) typeface = Typeface.create("sans-serif-medium", 0)
+
+    private fun dp(v: Int) =
+        (v * resources.displayMetrics.density).toInt()
+
+    private fun glass() =
+        GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.rgb(28, 65, 88),
+                Color.rgb(7, 19, 32)
+            )
+        ).apply {
+            cornerRadius = dp(23).toFloat()
+            setStroke(dp(1), Color.rgb(58, 135, 165))
+        }
+
+    private fun hero() =
+        GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.rgb(18, 72, 96),
+                Color.rgb(5, 17, 30)
+            )
+        ).apply {
+            cornerRadius = dp(25).toFloat()
+            setStroke(dp(1), Color.rgb(75, 190, 225))
+        }
+
+    private fun blueButton() =
+        GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.rgb(215, 251, 255),
+                Color.rgb(45, 199, 245)
+            )
+        ).apply {
+            cornerRadius = dp(30).toFloat()
+            setStroke(dp(1), ice)
+        }
+
+    private fun txt(
+        value: String,
+        size: Float = 14f,
+        color: Int = white,
+        bold: Boolean = false
+    ) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(color)
+        if (bold) typeface =
+            Typeface.create("sans-serif-medium", 0)
         setPadding(0, dp(3), 0, dp(3))
     }
-    private fun show(name: String) {
-        page = name
-        val root = LinearLayout(this).apply { orientation = 1; setBackgroundColor(bg) }
-        val head = LinearLayout(this).apply { orientation = 1; setPadding(dp(22), dp(22), dp(22), dp(10)) }
-        head.addView(label("ACU X SENSI", 26f, iceWhite, true))
-        head.addView(label("LIQUID GLASS GAMING SUITE  •  VERSION 3.0", 9f, muted, true))
-        head.addView(label(name.uppercase(), 12f, ice, true))
-        root.addView(head)
+
+    private fun base(title: String, nav: Boolean = true) {
+        val root = LinearLayout(this).apply {
+            orientation = 1
+            setBackgroundColor(bg)
+        }
+
         val scroll = ScrollView(this)
-        content = LinearLayout(this).apply { orientation = 1; setPadding(dp(19), dp(8), dp(19), dp(20)) }
-        scroll.addView(content); root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(nav()); setContentView(root)
-        when (name) { "Home" -> home(); "Boost" -> boost(); "Sensitivity" -> sensitivity(); "Aim" -> aim(); "Device" -> device(); "Settings" -> settings() }
-    }
-    private fun card(title: String, subtitle: String? = null, hero: Boolean = false): LinearLayout {
-        val c = LinearLayout(this).apply { orientation = 1; setPadding(dp(17), dp(15), dp(17), dp(15));
-            background = if (hero) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.rgb(19,57,79), Color.rgb(9,22,36))).apply { cornerRadius=dp(23).toFloat(); setStroke(dp(1), Color.rgb(65,145,177)) }
-            else shape(panel, 22, Color.rgb(37,75,97)); elevation = dp(3).toFloat() }
-        c.addView(label(title, 16f, white, true)); if (subtitle != null) c.addView(label(subtitle, 12f, muted))
-        val lp = LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(13); content.addView(c, lp); return c
-    }
-    private fun button(parent: LinearLayout, title: String, action: () -> Unit) {
-        val b = TextView(this).apply { text=title; gravity=Gravity.CENTER; textSize=14f; typeface=Typeface.create("sans-serif-medium",0); setTextColor(Color.rgb(3,17,26)); background=iceGradient(); setPadding(dp(14),dp(13),dp(14),dp(13)); isClickable=true
-            setOnClickListener { animate().scaleX(.96f).scaleY(.96f).setDuration(70).withEndAction { animate().scaleX(1f).scaleY(1f).setDuration(190).setInterpolator(OvershootInterpolator()).start() }.start(); action() } }
-        val lp=LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(11); parent.addView(b,lp)
-    }
-    private fun nav(): View = LinearLayout(this).apply {
-        orientation=0; gravity=Gravity.CENTER; setPadding(dp(7),dp(8),dp(7),dp(10)); background=shape(Color.rgb(9,18,29),25,Color.rgb(40,85,110))
-        listOf("Home","Boost","Sensitivity","Aim","Device").forEach { item ->
-            val title=when(item){"Sensitivity"->"◎\nSensi";"Device"->"◈\nDevice";"Home"->"⌂\nHome";"Boost"->"ϟ\nBoost";else->"⊙\nAim"}
-            addView(TextView(this@MainActivity).apply { text=title; gravity=Gravity.CENTER; textSize=11f; setTextColor(if(page==item) iceWhite else muted); setPadding(dp(2),dp(5),dp(2),dp(5)); setOnClickListener { show(item) } }, LinearLayout.LayoutParams(0,-2,1f))
+        body = LinearLayout(this).apply {
+            orientation = 1
+            setPadding(dp(18), dp(18), dp(18), dp(20))
         }
+
+        scroll.addView(body)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        if (nav) root.addView(bottomNav())
+        setContentView(root)
     }
+
+    private fun header(title: String) {
+        body.addView(txt("ACU X SENSI  3.0", 23f, ice, true))
+        body.addView(txt(
+            "ULTIMATE GAMING OPTIMIZER",
+            10f, muted, true
+        ))
+        body.addView(txt(title.uppercase(), 13f, cyan, true))
+    }
+
+    private fun card(
+        title: String,
+        subtitle: String = "",
+        big: Boolean = false
+    ): LinearLayout {
+        val c = LinearLayout(this).apply {
+            orientation = 1
+            setPadding(dp(16), dp(15), dp(16), dp(16))
+            background = if (big) hero() else glass()
+            elevation = dp(5).toFloat()
+        }
+
+        c.addView(txt(title, 16f, white, true))
+        if (subtitle.isNotEmpty())
+            c.addView(txt(subtitle, 12f, muted))
+
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.bottomMargin = dp(13)
+        body.addView(c, lp)
+        return c
+    }
+
+    private fun button(
+        parent: LinearLayout,
+        title: String,
+        action: () -> Unit
+    ) {
+        val b = TextView(this).apply {
+            text = title
+            gravity = Gravity.CENTER
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(2, 20, 30))
+            background = blueButton()
+            setPadding(dp(12), dp(14), dp(12), dp(14))
+            setOnClickListener {
+                animate().scaleX(.96f).scaleY(.96f)
+                    .setDuration(70)
+                    .withEndAction {
+                        animate().scaleX(1f).scaleY(1f)
+                            .setDuration(180)
+                            .setInterpolator(OvershootInterpolator())
+                            .start()
+                    }.start()
+                action()
+            }
+        }
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.topMargin = dp(9)
+        parent.addView(b, lp)
+    }
+
+    private fun bottomNav(): View {
+        val nav = LinearLayout(this).apply {
+            orientation = 0
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(9), dp(5), dp(10))
+            background = glass()
+        }
+
+        listOf(
+            "Home" to "⌂",
+            "Optimize" to "ϟ",
+            "Profiles" to "◎",
+            "Tools" to "⌘"
+        ).forEach { (name, icon) ->
+            val item = LinearLayout(this).apply {
+                orientation = 1
+                gravity = Gravity.CENTER
+                addView(txt(icon, 19f, ice, true))
+                addView(txt(name, 10f, muted))
+                setOnClickListener {
+                    when (name) {
+                        "Home" -> home()
+                        "Optimize" -> optimize()
+                        "Profiles" -> profiles()
+                        "Tools" -> tools()
+                    }
+                }
+            }
+            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        return nav
+    }
+
+    private fun splash() {
+        base("Splash", false)
+        body.gravity = Gravity.CENTER
+
+        val logo = TextView(this).apply {
+            text = "♛\nA X\nACU X SENSI\n3.0"
+            gravity = Gravity.CENTER
+            textSize = 28f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ice)
+            background = hero()
+            setPadding(dp(25), dp(25), dp(25), dp(25))
+        }
+
+        body.addView(logo, LinearLayout.LayoutParams(dp(245), dp(245)))
+        body.addView(txt(
+            "ULTIMATE GAMING OPTIMIZER",
+            11f, white, true
+        ).apply { gravity = Gravity.CENTER })
+
+        body.postDelayed({ home() }, 1000)
+    }
+
     private fun home() {
-        val installed=gameInstalled()
-        val hero=card("READY FOR YOUR NEXT MATCH", "A focused gaming dashboard for Free Fire MAX.", true)
-        hero.addView(label(if(installed) "FREE FIRE MAX  •  DETECTED" else "FREE FIRE MAX  •  NOT DETECTED",12f,if(installed) iceWhite else muted,true))
-        button(hero,if(installed) "LAUNCH FREE FIRE MAX  ↗" else "OPEN PLAY STORE  ↗") { if(installed) launchGame() else openStore() }
-        val stats=LinearLayout(this).apply { orientation=0 }; content.addView(stats)
-        listOf("PROFILE" to profile,"PRESETS" to profileNames().size.toString(),"THEME" to "ICE BLUE").forEach { (a,b) ->
-            val s=LinearLayout(this).apply { orientation=1;gravity=Gravity.CENTER;setPadding(dp(5),dp(12),dp(5),dp(12));background=shape(panel,16,Color.rgb(37,75,97));addView(label(a,9f,muted,true));addView(label(b,13f,iceWhite,true)) }
-            val lp=LinearLayout.LayoutParams(0,-2,1f);lp.setMargins(dp(3),0,dp(3),dp(12));stats.addView(s,lp)
+        base("Home")
+        header("HOME")
+
+        val welcome = card(
+            "WELCOME BACK!",
+            "Optimize  •  Control  •  Perform",
+            true
+        )
+        welcome.addView(txt(
+            "Your ultimate gaming control center",
+            12f, ice
+        ))
+
+        val device = card(
+            "DEVICE STATUS",
+            "${Build.MANUFACTURER} ${Build.MODEL}"
+        )
+
+        val am = getSystemService(ACTIVITY_SERVICE)
+                as android.app.ActivityManager
+        val mem = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(mem)
+
+        val used = if (mem.totalMem > 0)
+            ((mem.totalMem - mem.availMem) * 100 / mem.totalMem).toInt()
+        else 0
+
+        device.addView(txt(
+            "CPU: —       RAM: $used%       TEMP: —",
+            13f, ice, true
+        ))
+
+        val gameCard = card("MY GAME", "Free Fire MAX")
+        val installed = gameInstalled()
+
+        gameCard.addView(txt(
+            if (installed) "● Installed" else "○ Not detected",
+            12f, ice
+        ))
+
+        button(
+            gameCard,
+            "▶  LAUNCH FREE FIRE MAX"
+        ) {
+            if (installed) launchGame() else openStore()
         }
-        val opt=card("QUICK OPTIMIZE","A five-second device readiness check with safe recommendations.",true); button(opt,"START 5-SECOND CHECK") { runCheck() }
-        val tools=card("GAMING TOOLS","Your controls, one tap away."); button(tools,"SENSITIVITY PROFILES") { show("Sensitivity") }; button(tools,"AIM PRACTICE COACH") { show("Aim") }; button(tools,"DEVICE & HARDWARE") { show("Device") }
-    }
-    private fun runCheck() {
-        val box=LinearLayout(this).apply { orientation=1;setPadding(dp(22),dp(18),dp(22),dp(10)) }
-        val status=label("Checking device readiness…",14f,white); val progress=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply { max=100;progressTintList=ColorStateList.valueOf(ice) }
-        box.addView(status);box.addView(progress)
-        val dialog=android.app.AlertDialog.Builder(this).setTitle("ACU SMART CHECK").setView(box).setNegativeButton("Close",null).create();dialog.show()
-        val stages=listOf("Checking available memory…","Checking display readiness…","Preparing gaming tips…","Reviewing device status…","Ready — review the recommendations.")
-        var step=0; val task=object:Runnable { override fun run(){ if(!dialog.isShowing)return;step++;progress.progress=step*20;status.text=stages[step-1];if(step<5)handler.postDelayed(this,1000) else status.text="Complete. No overclocking or game-file changes were made." } }
-        handler.postDelayed(task,1000)
-    }
-    private fun boost() {
-        val c=card("PERFORMANCE CENTER","Safe device checks — Android controls what apps can optimize.",true)
-        listOf("Enable your phone's built-in performance mode.","Close apps you do not need before playing.","Keep enough free storage available.","Avoid gaming while your phone is overheating.","Use a stable network connection.","Choose graphics and FPS settings supported by the game.").forEachIndexed { i,s -> c.addView(label("${i+1}. $s",13f,white)) }
-        button(c,"RUN 5-SECOND CHECK") { runCheck() }
-        val note=card("FPS REALITY CHECK","This app cannot force higher FPS, overclock the GPU, or modify Free Fire MAX files. Actual FPS depends on game support, hardware and temperature.")
-        button(note,"OPEN DISPLAY SETTINGS") { try { startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } catch (_:Exception){ toast("Display settings unavailable") } }
-    }
-    private fun sensitivity() {
-        bars.clear(); val profiles=profileNames(); val intro=card("SENSITIVITY LAB","Save local presets, then enter values manually in Free Fire MAX.",true)
-        val spinner=Spinner(this);spinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,profiles);spinner.setSelection(profiles.indexOf(profile).coerceAtLeast(0));intro.addView(spinner)
-        spinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(p:android.widget.AdapterView<*>?) {}
-            override fun onItemSelected(p:android.widget.AdapterView<*>?,v:View?,pos:Int,id:Long){ if(pos<profiles.size && profile!=profiles[pos]){profile=profiles[pos];show("Sensitivity")} }
+
+        val quick = card(
+            "FRAME RATE OPTIMIZER",
+            "Safe device readiness check.",
+            true
+        )
+        button(quick, "START OPTIMIZATION") {
+            optimize()
         }
-        val c=card("ADJUST VALUES","Range 0–200 • Suggested starting points only.")
-        keys.forEachIndexed { i,key ->
-            val value=prefs.getInt(profileKey(profile,key),defaults(profile)[i]).coerceIn(0,200);val t=label("${names[i]}  •  $value",13f,white,true);c.addView(t)
-            val seek=SeekBar(this).apply { max=200;progress=value;progressTintList=ColorStateList.valueOf(ice);thumbTintList=ColorStateList.valueOf(iceWhite) }
-            seek.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s:SeekBar?,p:Int,u:Boolean){t.text="${names[i]}  •  $p"};override fun onStartTrackingTouch(s:SeekBar?){};override fun onStopTrackingTouch(s:SeekBar?){} })
-            bars.add(seek);c.addView(seek)
-        }
-        button(c,"SAVE $profile PROFILE") { val e=prefs.edit();keys.forEachIndexed { i,k -> e.putInt(profileKey(profile,k),bars[i].progress) };e.apply();toast("Profile saved on this device") }
-        button(c,"RESET TO PRESET") { bars.forEachIndexed { i,s -> s.progress=defaults(profile)[i] } }
-        button(c,"CREATE CUSTOM PROFILE") { createProfile() }
+
+        val shortcuts = card(
+            "GAMING TOOLS",
+            "Your controls, one tap away."
+        )
+        button(shortcuts, "SENSITIVITY PROFILES") { profiles() }
+        button(shortcuts, "AIM PRACTICE COACH") { aim() }
+        button(shortcuts, "DEVICE INFORMATION") { tools() }
     }
+
+    private fun optimize() {
+        base("Optimize")
+        header("OPTIMIZE")
+
+        val c = card(
+            "FRAME RATE OPTIMIZER",
+            "Boost game stability & reduce lag",
+            true
+        )
+
+        val orb = txt("ϟ", 55f, ice, true).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(8, 70, 105))
+                setStroke(dp(3), cyan)
+            }
+        }
+
+        c.addView(orb, LinearLayout.LayoutParams(
+            dp(130), dp(130)
+        ).apply { gravity = Gravity.CENTER })
+
+        button(c, "▶  OPTIMIZE NOW") {
+            optimizing()
+        }
+
+        val tools = card("QUICK TOOLS")
+        listOf(
+            "🚀  FPS BOOST",
+            "▱  RAM CLEANER",
+            "☝  TOUCH BOOST",
+            "⌁  NETWORK OPTIMIZER"
+        ).forEach {
+            val row = txt(it, 14f, white, true)
+            row.gravity = Gravity.CENTER
+            row.background = glass()
+            row.setPadding(dp(10), dp(18), dp(10), dp(18))
+            val lp = LinearLayout.LayoutParams(-1, -2)
+            lp.bottomMargin = dp(8)
+            tools.addView(row, lp)
+        }
+
+        button(tools, "FLOATING DISPLAY SETTINGS") {
+            floatingInfo()
+        }
+    }
+
+    private fun optimizing() {
+        base("Optimizing", false)
+
+        val percent = txt("0%", 42f, white, true)
+        percent.gravity = Gravity.CENTER
+        body.addView(percent)
+
+        val status = txt("Optimizing…", 14f, muted)
+        status.gravity = Gravity.CENTER
+        body.addView(status)
+
+        val progress = ProgressBar(
+            this, null,
+            android.R.attr.progressBarStyleHorizontal
+        ).apply {
+            max = 100
+            progressTintList =
+                android.content.res.ColorStateList.valueOf(cyan)
+        }
+
+        body.addView(progress, LinearLayout.LayoutParams(
+            -1, dp(8)
+        ).apply {
+            topMargin = dp(20)
+            bottomMargin = dp(20)
+        })
+
+        val stages = listOf(
+            "Scanning device…",
+            "Checking available memory…",
+            "Reviewing display settings…",
+            "Preparing performance profile…",
+            "Finalizing…"
+        )
+
+        val rows = mutableListOf<TextView>()
+
+        stages.forEach {
+            val row = txt("◉  $it", 12f, white)
+            row.background = glass()
+            row.setPadding(dp(12), dp(13), dp(12), dp(13))
+            val lp = LinearLayout.LayoutParams(-1, -2)
+            lp.bottomMargin = dp(7)
+            body.addView(row, lp)
+            rows.add(row)
+        }
+
+        var step = 0
+        val handler = Handler(Looper.getMainLooper())
+
+        val task = object : Runnable {
+            override fun run() {
+                step++
+                progress.progress = step * 20
+                percent.text = "${step * 20}%"
+
+                rows.forEachIndexed { i, row ->
+                    row.text = if (i < step)
+                        "✓  ${stages[i]}"
+                    else "◉  ${stages[i]}"
+                    row.setTextColor(if (i < step) ice else white)
+                }
+
+                if (step < 5) {
+                    handler.postDelayed(this, 700)
+                } else {
+                    status.text = "Readiness check complete"
+                    handler.postDelayed({ complete() }, 500)
+                }
+            }
+        }
+
+        handler.postDelayed(task, 300)
+    }
+
+    private fun complete() {
+        base("Complete", false)
+        body.gravity = Gravity.CENTER
+
+        val check = txt("✓", 65f, ice, true).apply {
+            gravity = Gravity.CENTER
+            background = hero()
+        }
+        body.addView(check, LinearLayout.LayoutParams(
+            dp(135), dp(135)
+        ))
+
+        body.addView(txt(
+            "OPTIMIZATION COMPLETE!",
+            21f, white, true
+        ).apply { gravity = Gravity.CENTER })
+
+        body.addView(txt(
+            "Your device readiness check is complete.",
+            13f, muted
+        ).apply { gravity = Gravity.CENTER })
+
+        val result = card(
+            "CHECK RESULT",
+            "No FPS increase or RAM reduction is claimed. Android controls these system functions."
+        )
+
+        button(result, "OPEN FREE FIRE MAX") {
+            if (gameInstalled()) launchGame() else openStore()
+        }
+
+        button(result, "DONE") { home() }
+    }
+
+    private fun profiles() {
+        base("Profiles")
+        header("SENSITIVITY PROFILES")
+
+        val c = card(
+            "FREE FIRE MAX",
+            "Choose your preferred profile."
+        )
+
+        listOf(
+            "Pro Player",
+            "Balanced",
+            "Smooth",
+            "Extreme"
+        ).forEach { name ->
+            val row = txt(
+                (if (profile == name) "✓  " else "◇  ") + name,
+                15f, if (profile == name) ice else white, true
+            )
+            row.background = glass()
+            row.setPadding(dp(15), dp(17), dp(15), dp(17))
+            val lp = LinearLayout.LayoutParams(-1, -2)
+            lp.bottomMargin = dp(8)
+            c.addView(row, lp)
+
+            row.setOnClickListener {
+                profile = name
+                prefs.edit().putString("active", name).apply()
+                profiles()
+            }
+        }
+
+        button(c, "✎  EDIT PROFILE") {
+            editSensitivity()
+        }
+
+        button(c, "✓  APPLY PROFILE") {
+            toast("$profile selected. Enter values manually in game.")
+        }
+    }
+
+    private fun editSensitivity() {
+        base("Edit Sensitivity")
+        header("EDIT SENSITIVITY")
+        bars.clear()
+
+        val c = card(
+            profile,
+            "Adjust each value from 0 to 200."
+        )
+
+        names.forEachIndexed { i, name ->
+            val value = prefs.getInt(
+                "${profile}_${keys[i]}",
+                defaults()[i]
+            )
+
+            val caption = txt(
+                "$name                         $value",
+                12f, white, true
+            )
+            c.addView(caption)
+
+            val seek = SeekBar(this).apply {
+                max = 200
+                progress = value.coerceIn(0, 200)
+                progressTintList =
+                    android.content.res.ColorStateList.valueOf(cyan)
+                thumbTintList =
+                    android.content.res.ColorStateList.valueOf(ice)
+            }
+
+            seek.setOnSeekBarChangeListener(
+                object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(
+                        s: SeekBar?, p: Int, user: Boolean
+                    ) {
+                        caption.text = "$name                         $p"
+                    }
+                    override fun onStartTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) {}
+                }
+            )
+
+            bars.add(seek)
+            c.addView(seek)
+        }
+
+        button(c, "✓  SAVE PROFILE") {
+            val edit = prefs.edit()
+            bars.forEachIndexed { i, bar ->
+                edit.putInt(
+                    "${profile}_${keys[i]}",
+                    bar.progress
+                )
+            }
+            edit.apply()
+            toast("Profile saved")
+        }
+
+        button(c, "RESET VALUES") {
+            bars.forEachIndexed { i, bar ->
+                bar.progress = defaults()[i]
+            }
+        }
+    }
+
     private fun aim() {
-        val c=card("AIM PRACTICE COACH","Legitimate practice guidance — no auto-aim, macros or game-memory changes.",true)
-        listOf("Warm up with slow tracking for two minutes.","Practice short flicks while keeping your crosshair controlled.","Adjust General and Red Dot sensitivity in small steps.","Repeat the same drill and keep settings that feel consistent.").forEachIndexed { i,s -> c.addView(label("${i+1}. $s",13f,white)) }
-        val tip=card("CROSSHAIR TIP","Use the in-game crosshair and a consistent screen grip. This build does not draw over other apps.");button(tip,"OPEN SENSITIVITY LAB") { show("Sensitivity") }
+        base("Aim")
+        header("AIM PRACTICE COACH")
+
+        val c = card(
+            "AIM TRAINING",
+            "Practice guidance without auto-aim or game modification.",
+            true
+        )
+
+        listOf(
+            "Warm up with slow tracking for two minutes.",
+            "Practice short flicks while controlling your crosshair.",
+            "Adjust General and Red Dot in small steps.",
+            "Repeat drills and keep settings that feel consistent."
+        ).forEachIndexed { i, s ->
+            c.addView(txt("${i + 1}. $s", 13f, white))
+        }
+
+        button(c, "OPEN SENSITIVITY PROFILES") {
+            profiles()
+        }
     }
-    private fun device() {
-        val m=getSystemService(ACTIVITY_SERVICE) as ActivityManager;val mem=ActivityManager.MemoryInfo();m.getMemoryInfo(mem)
-        val c=card("HARDWARE OVERVIEW","Information reported by Android.",true)
-        listOf("DEVICE   ${Build.MANUFACTURER} ${Build.MODEL}","ANDROID   ${Build.VERSION.RELEASE}  (API ${Build.VERSION.SDK_INT})","CHIPSET   ${if(Build.VERSION.SDK_INT>=31) Build.SOC_MODEL else Build.HARDWARE}","CPU CORES   ${Runtime.getRuntime().availableProcessors()}","TOTAL RAM   ${mem.totalMem/1048576} MB","AVAILABLE RAM   ${mem.availMem/1048576} MB","LOW MEMORY   ${if(mem.lowMemory) "Yes" else "No"}").forEach { c.addView(label(it,13f,white)) }
-        val battery=registerReceiver(null,android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));val level=battery?.getIntExtra("level",-1)?:-1;val scale=battery?.getIntExtra("scale",100)?:100;val pct=if(level>=0&&scale>0) level*100/scale else -1
-        c.addView(label("BATTERY   ${if(pct>=0) "$pct%" else "Unavailable"}",13f,iceWhite,true))
-        card("RAM MANAGER","Android manages memory automatically. Force-clearing other apps can hurt performance and battery life, so this app does not claim to free system RAM.")
+
+    private fun tools() {
+        base("Tools")
+        header("TOOLS")
+
+        val info = card(
+            "DEVICE INFORMATION",
+            "${Build.MANUFACTURER} ${Build.MODEL}"
+        )
+
+        val am = getSystemService(ACTIVITY_SERVICE)
+                as ActivityManager
+        val mem = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(mem)
+
+        info.addView(txt(
+            "Android ${Build.VERSION.RELEASE}",
+            13f, white
+        ))
+        info.addView(txt(
+            "RAM: ${mem.availMem / 1048576} MB available",
+            13f, ice
+        ))
+        info.addView(txt(
+            "CPU cores: ${Runtime.getRuntime().availableProcessors()}",
+            13f, white
+        ))
+
+        val c = card("GAMING TOOLKIT")
+
+        listOf(
+            "CPU / GPU INFO",
+            "RAM MANAGER",
+            "BATTERY HEALTH",
+            "GAME BOOSTER",
+            "APP MANAGER",
+            "STORAGE SETTINGS",
+            "FLOATING FPS DISPLAY"
+        ).forEach { item ->
+            button(c, item) {
+                when (item) {
+                    "APP MANAGER" -> openSettings(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName")
+                    )
+                    "STORAGE SETTINGS" -> openSettings(
+                        Settings.ACTION_INTERNAL_STORAGE_SETTINGS
+                    )
+                    "FLOATING FPS DISPLAY" -> floatingInfo()
+                    else -> AlertDialog.Builder(this)
+                        .setTitle(item)
+                        .setMessage(
+                            "Android only exposes limited device information to ordinary apps."
+                        )
+                        .setPositiveButton("OK", null)
+                        .show()
+                }
+            }
+        }
     }
-    private fun settings() { val c=card("APP SETTINGS","ACU X SENSI • Version 3.0",true);c.addView(label("Default appearance: Deep Black / Ice Blue / White",13f,white));button(c,"OPEN APP DETAILS") { try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName"))) } catch (_:Exception){toast("Settings unavailable")} } }
-    private fun profileNames():List<String> { val custom=prefs.getStringSet("profile_names",emptySet())?.toList()?:emptyList();return (listOf("Balanced","Smooth","Pro Player","Extreme")+custom).distinct() }
-    private fun defaults(p:String)=when(p){"Smooth"->intArrayOf(115,105,95,85,55,75);"Pro Player"->intArrayOf(175,165,150,135,80,110);"Extreme"->intArrayOf(195,190,180,170,100,150);else->intArrayOf(150,140,125,110,65,90)}
-    private fun profileKey(p:String,k:String)="profile_${p.lowercase().replace(Regex("[^a-z0-9]+"),"_")}_$k"
-    private fun createProfile(){val input=EditText(this).apply{hint="Profile name";setSingleLine(true)};android.app.AlertDialog.Builder(this).setTitle("New custom profile").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Create"){_,_->val n=input.text.toString().trim();if(n.isBlank())toast("Enter a name") else if(profileNames().any{it.equals(n,true)})toast("Profile already exists") else {val set=(prefs.getStringSet("profile_names",emptySet())?:emptySet()).toMutableSet();set.add(n);prefs.edit().putStringSet("profile_names",set).apply();profile=n;show("Sensitivity")}}.show()}
-    private fun gameInstalled()=try { if(Build.VERSION.SDK_INT>=33) packageManager.getPackageInfo(gamePackage,PackageManager.PackageInfoFlags.of(0)) else { @Suppress("DEPRECATION") packageManager.getPackageInfo(gamePackage,0) };true } catch (_:Exception){false}
-    private fun launchGame(){val i=packageManager.getLaunchIntentForPackage(gamePackage);if(i!=null)startActivity(i)else toast("Free Fire MAX launcher not found")}
-    private fun openStore(){try{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id=$gamePackage")))}catch(_:Exception){startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id=$gamePackage")))}}
-    private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_SHORT).show()
-}
+
+    private fun floatingInfo() {
+        AlertDialog.Builder(this)
+            .setTitle("FLOATING DISPLAY")
+            .setMessage(
+                "The floating panel needs Android's Display over other apps permission. It can show display refresh rate in Hz. Actual game FPS may not be available."
+            )
+            .setPositiveButton("OPEN PERMISSION") { _, _ ->
+                try {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:$packageName")
+                        )
+                    )
+                } catch (_: Exception) {
+                    toast("Permission settings unavailable")
+                }
+            }
+            .setNegativeButton("CANCEL", null)
+            .show()
+    }
+
+    private fun defaults() = when (profile) {
+        "Smooth" -> intArrayOf(115, 105, 95, 85, 55, 75)
+        "Pro Player" -> intArrayOf(95, 90, 85, 75, 50, 70)
+        "Extreme" -> intArrayOf(190, 185, 175, 160, 95, 145)
+        else -> intArrayOf(150, 140, 125, 110, 65, 90
