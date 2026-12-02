@@ -137,7 +137,7 @@ if (subtitle.isNotBlank()) box.addView(label(subtitle, 12f, muted))
 content.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(13) })
 return box
 }
-private fun button(parent: LinearLayout, caption: String, action: () -> Unit, primary: Boolean = true) {
+private fun button(parent: LinearLayout, caption: String, primary: Boolean = true, action: () -> Unit) {
 val b = TextView(this).apply {
 text = caption
 gravity = Gravity.CENTER
@@ -225,8 +225,8 @@ val boost = card("FRAME RATE OPTIMIZER", "Boost game stability and reduce lag.",
 button(boost, "⚡  OPTIMIZE NOW") { showPage("Optimize") }
 val tools = card("QUICK ACCESS", "Your controls, one tap away.")
 button(tools, "SENSITIVITY PROFILES") { showPage("Profiles") }
-button(tools, "AIM PRACTICE COACH", { showPage("Aim Coach") }, false)
-button(tools, "DEVICE & GAMING TOOLS", { showPage("Tools") }, false)
+button(tools, "AIM PRACTICE COACH", false) { showPage("Aim Coach") }
+button(tools, "DEVICE & GAMING TOOLS", false) { showPage("Tools") }
 }
 private fun optimizePage() {
 val c = card("FRAME RATE OPTIMIZER", "Boost game stability & reduce lag", true)
@@ -278,21 +278,21 @@ c.addView(label("✓", 66f, ice, true).apply { gravity = Gravity.CENTER })
 val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 listOf("RAM" to "${ramPercent()}%", "BATTERY" to battery()).forEach { (a, b) ->
 val t = tile(b, a) {}
-stats.addView(t, LinearLayout.LayoutParams(0, dp(85), 1f).apply { margin = dp(4) })
+stats.addView(t, LinearLayout.LayoutParams(0, dp(85), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
 }
 c.addView(stats)
 c.addView(label("Applied profile\n$profile", 13f, ice, true).apply { gravity = Gravity.CENTER })
 button(c, "▶  OPEN FREE FIRE MAX") { if (gameInstalled()) launchGame() else openStore() }
-button(c, "DONE", { showPage("Home") }, false)
+button(c, "DONE", false) { showPage("Home") }
 }
 private fun profilesPage() {
 val c = card("SENSITIVITY PROFILES", "Select a profile, then edit and save your values.")
 listOf("Pro Player", "Balanced", "Smooth", "Extreme").forEach { p ->
-button(c, (if (profile == p) "✓  " else "") + p, {
+button(c, (if (profile == p) "✓  " else "") + p, profile != p) {
 profile = p
 prefs.edit().putString("profile", p).apply()
 showPage("Profiles")
-}, profile != p)
+}
 }
 button(c, "✎  EDIT PROFILE") { showPage("Edit Sensitivity") }
 }
