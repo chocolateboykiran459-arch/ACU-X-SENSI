@@ -667,8 +667,93 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun defaults() = when (profile) {
-        "Smooth" -> intArrayOf(115, 105, 95, 85, 55, 75)
-        "Pro Player" -> intArrayOf(95, 90, 85, 75, 50, 70)
-        "Extreme" -> intArrayOf(190, 185, 175, 160, 95, 145)
-        else -> intArrayOf(150, 140, 125, 110, 65, 90
+    
+private fun floatingInfo() {
+    if (!Settings.canDrawOverlays(this)) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName")
+        )
+        startActivity(intent)
+        toast("Allow Display over other apps, then return.")
+        return
+    }
+
+    try {
+        val intent = Intent(this, FloatingStatsService::class.java)
+        if (Build.VERSION.SDK_INT >= 26) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+        toast("Floating display enabled")
+    } catch (e: Exception) {
+        toast("Could not start floating display")
+    }
+}
+
+private fun defaults() = when (profile) {
+    "Smooth" -> intArrayOf(115, 105, 95, 85, 55, 75)
+    "Pro Player" -> intArrayOf(95, 90, 85, 75, 50, 70)
+    "Extreme" -> intArrayOf(190, 185, 175, 160, 95, 145)
+    else -> intArrayOf(150, 140, 125, 110, 65, 90)
+}
+
+private fun gameInstalled(): Boolean {
+    return try {
+        if (Build.VERSION.SDK_INT >= 33) {
+            packageManager.getPackageInfo(
+                game,
+                PackageManager.PackageInfoFlags.of(0)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(game, 0)
+        }
+        true
+    } catch (_: Exception) {
+        false
+    }
+}
+
+private fun launchGame() {
+    val intent = packageManager.getLaunchIntentForPackage(game)
+    if (intent != null) {
+        startActivity(intent)
+    } else {
+        toast("Game launch unavailable")
+    }
+}
+
+private fun openStore() {
+    try {
+        startActivity(
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=$game")
+            )
+        )
+    } catch (_: Exception) {
+        startActivity(
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://play.google.com/store/apps/details?id=$game")
+            )
+        )
+    }
+}
+
+private fun openSettings(action: String, uri: Uri? = null) {
+    try {
+        val intent = Intent(action)
+        if (uri != null) intent.data = uri
+        startActivity(intent)
+    } catch (_: Exception) {
+        toast("Setting unavailable")
+    }
+}
+
+private fun toast(message: String) {
+    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+}
+}
